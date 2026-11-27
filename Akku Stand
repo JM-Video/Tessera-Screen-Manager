@@ -1,0 +1,31 @@
+######################################################
+# ermitteln des Akku Stand am Guitino 4 Zoll Display
+# Version 1.2 vom 23. November 2026
+
+sensor:
+  - platform: adc
+    pin: GPIO1
+    name: "Tessera Akku Spannung"
+    id: battery_voltage
+    attenuation: 12db
+    update_interval: 10s
+    filters:
+      - median:
+          window_size: 7
+          send_every: 3
+          send_first_at: 1
+      - sliding_window_moving_average:
+          window_size: 5
+          send_every: 3
+      - multiply: 2.0
+
+  - platform: template
+    name: "Tessera Akkustand"
+    unit_of_measurement: "%"
+    device_class: battery
+    lambda: |-
+      float v = id(battery_voltage).state;
+      if (v >= 4.2) return 100.0;
+      if (v <= 3.3) return 0.0;
+      return (v - 3.3) / (4.2 - 3.3) * 100.0;
+    update_interval: 60s
